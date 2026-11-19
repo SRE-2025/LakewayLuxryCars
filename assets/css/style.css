@@ -547,6 +547,16 @@ body.entered .hero-media img{transform:scale(1)}
   .nb-spread .ng{display:contents}
   .drop .drop-sub{display:none}
   .nav-links{overflow-y:auto;padding:90px 0 40px;align-items:center}
+  /* Keep direct links in the mobile header until the menu handler is available. */
+  .no-js .hamburger{display:none}
+  .no-js .navbar{gap:16px}
+  .no-js .nav-links.nb-spread{
+    position:static;min-width:0;flex:1;overflow-x:auto;padding:8px 0;
+    flex-direction:row;justify-content:flex-start;gap:16px;
+    transform:none;transition:none;background:transparent
+  }
+  .no-js .nav-links a{white-space:nowrap}
+  .no-js .nav-links .drop{display:none}
   .ng{display:contents}
   .split,.contact-grid{grid-template-columns:1fr}
   .form-panel{padding:38px 22px}
