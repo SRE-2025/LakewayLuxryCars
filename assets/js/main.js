@@ -5,7 +5,7 @@
   if(header){var s=function(){header.classList.toggle('scrolled',window.scrollY>40)};window.addEventListener('scroll',s);s();}
   var burger=document.getElementById('hamburger'), links=document.getElementById('navLinks');
   if(burger&&links){
-    burger.addEventListener('click',function(){links.classList.toggle('open')});
+    if(!window.__navBound) burger.addEventListener('click',function(){links.classList.toggle('open')}); // the inline boot script already handles the button
     links.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){links.classList.remove('open')})});
   }
   // Reveal engine — scroll-position based (no IntersectionObserver dependency)
@@ -320,4 +320,14 @@
       }).join('');
     })
     .catch(function(){});
+})();
+
+/* Deferred embeds — load an iframe only when the visitor scrolls near it */
+(function(){
+  var frames=document.querySelectorAll('iframe[data-src]');
+  if(!frames.length) return;
+  var load=function(f){ if(f.getAttribute('data-src')){ f.src=f.getAttribute('data-src'); f.removeAttribute('data-src'); } };
+  if(!('IntersectionObserver' in window)){ frames.forEach(load); return; }
+  var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ load(e.target); io.unobserve(e.target); } }); },{rootMargin:'400px 0px'});
+  frames.forEach(function(f){ io.observe(f); });
 })();
