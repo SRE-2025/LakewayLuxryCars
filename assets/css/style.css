@@ -474,6 +474,9 @@ body.entered .hero-media img{transform:scale(1)}
 .statement .st-line.reveal:nth-child(2){transition-delay:.18s}
 .statement .st-line.reveal:nth-child(3){transition-delay:.36s}
 .statement .lede.reveal{transition-delay:.55s}
+/* Contact page header only (the home Protect/Showcase/Enjoy block is left as is): readable text on the dark band */
+.st-contact .eyebrow{color:var(--champagne)}
+.st-contact .lede{color:#cfc9bd}
 
 /* spec table */
 .spec-table{width:100%;border-collapse:collapse;margin:8px 0}
@@ -613,7 +616,7 @@ body.entered .hero-media img{transform:scale(1)}
 
 
 /* ===== WHITE THEME OVERRIDES (white where there was black) ===== */
-.eyebrow{color:#8a6a24}
+.eyebrow{color:#83641f}
 .gold{color:#8a6a24}
 .section-title{color:var(--ink)}
 /* accents that sit on imagery / dark stay light */

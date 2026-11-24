@@ -59,7 +59,8 @@
 
   // FAQ accordion
   document.querySelectorAll('.faq-q').forEach(function(q){
-    q.addEventListener('click',function(){q.parentElement.classList.toggle('open')});
+    q.setAttribute('aria-expanded',q.parentElement.classList.contains('open')?'true':'false');
+    q.addEventListener('click',function(){var o=q.parentElement.classList.toggle('open');q.setAttribute('aria-expanded',o?'true':'false');});
   });
 
   // Contact / showings form -> delivers every lead by email (FormSubmit, no backend needed)
@@ -97,10 +98,10 @@
         form.reset();
       };
       var failed=function(){
-        if(note){note.innerHTML='We couldn’t send that automatically. Please email us directly at <a href="mailto:'+LEAD_EMAIL+'" style="border-bottom:1px solid currentColor">'+LEAD_EMAIL+'</a>.';note.style.color='#b3402e';}
+        if(note){note.innerHTML='We couldn’t send that automatically. Please call <a href="tel:+15127539942" style="border-bottom:1px solid currentColor">512‑753‑9942</a> or email <a href="mailto:Paul@TheDanielsTeamAustin.com" style="border-bottom:1px solid currentColor">Paul@TheDanielsTeamAustin.com</a>.';note.style.color='#b3402e';}
         if(btn){btn.textContent='Try Again';btn.disabled=false;}
       };
-      var backupFormSubmit=function(){ try{ fetch('https://formsubmit.co/ajax/'+LEAD_EMAIL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)}); }catch(e){} };
+      var backupFormSubmit=function(){ try{ fetch('https://formsubmit.co/ajax/'+LEAD_EMAIL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)}).catch(function(){}); }catch(e){} };
       if(SHEET_URL&&SHEET_URL.indexOf('http')===0){
         // Primary: Google Apps Script — logs to Sheet + emails via Gmail.
         // keepalive:true lets the request finish even if the visitor navigates away/closes the tab.
