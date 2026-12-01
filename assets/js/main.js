@@ -100,7 +100,9 @@
     });
     if (!response.ok) throw new Error('Request failed');
     const result = await response.json();
+    if (!fallback && result.saved === true && result.receipt === payload.Submission_ID) return 'saved';
     if (fallback ? ![true,'true'].includes(result.success) : result.ok !== true) throw new Error('Request unconfirmed');
+    return 'confirmed';
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -118,21 +120,27 @@
       _subject: 'New lead — ' + document.title, _template: 'table'
     };
     let channel = 'sheet';
+    let saved = false;
     try {
-      await post(form.action, payload, false);
+      saved = await post(form.action, payload, false) === 'saved';
+      if (saved) throw new Error('Email notification pending');
     } catch {
       channel = 'backup_email';
       try {
         await post('https://formsubmit.co/ajax/lakewayluxurycarsuites@gmail.com', payload, true);
       } catch {
-        note.innerHTML = 'We could not confirm receipt. Please call <a href="tel:+15127539942">512-753-9942</a> or email <a href="mailto:Paul@TheDanielsTeamAustin.com">the listing team</a>.';
-        submit.textContent = 'Try again';
-        submit.disabled = false;
-        busy = false;
-        return;
+        if (saved) channel = 'sheet_only';
+        else {
+          note.innerHTML = 'We could not confirm receipt. Please call <a href="tel:+15127539942">512-753-9942</a> or email <a href="mailto:Paul@TheDanielsTeamAustin.com">the listing team</a>.';
+          submit.textContent = 'Try again';
+          submit.disabled = false;
+          busy = false;
+          return;
+        }
       }
     }
-    note.textContent = showing ? 'Your showing request was received. The listing team will confirm your appointment within one business day.' : 'Your inquiry was received. The listing team will be in touch.';
+    if (channel === 'sheet_only') note.innerHTML = 'Your request was saved. For an immediate response, call the listing team at <a href="tel:+15127539942">512-753-9942</a>.';
+    else note.textContent = showing ? 'Your showing request was received. The listing team will confirm your appointment within one business day.' : 'Your inquiry was received. The listing team will be in touch.';
     submit.textContent = 'Request received';
     form.reset();
     const leadType = showing ? 'showing_request' : 'property_inquiry';
@@ -233,16 +241,20 @@
   var idx=0;
   function renderMain(){
     mainEl.style.opacity=0;
-    setTimeout(function(){ mainEl.src=P(IDS[idx]); mainEl.onload=function(){ mainEl.style.opacity=1; }; },180);
+    mainEl.onload=function(){ mainEl.style.opacity=1; };
+    mainEl.src=P(IDS[idx]);
+    if (mainEl.complete && mainEl.naturalWidth) mainEl.style.opacity=1;
     countEl.textContent=(idx+1)+' / '+IDS.length;
     var ths=thumbsEl.querySelectorAll('img');
-    ths.forEach(function(t,j){ t.classList.toggle('on', j===idx); });
+    ths.forEach(function(t,j){ t.classList.toggle('on', j===idx); t.setAttribute('aria-pressed', String(j===idx)); });
     var on=ths[idx]; if(document.activeElement?.closest('#showcase') && on?.scrollIntoView) on.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
   }
   IDS.forEach(function(n,j){
     var t=document.createElement('img');
     t.src='assets/img/web/thumb-'+n+'.webp'; t.loading='lazy'; t.decoding='async'; t.alt='Photo '+(j+1);
+    t.tabIndex=0; t.setAttribute('role','button');
     t.addEventListener('click',function(){ idx=j; renderMain(); });
+    t.addEventListener('keydown',function(event){ if(event.key==='Enter' || event.key===' '){event.preventDefault(); t.click();} });
     thumbsEl.appendChild(t);
   });
   sc.querySelector('.sc-prev').addEventListener('click',function(){ idx=(idx-1+IDS.length)%IDS.length; renderMain(); });
@@ -396,7 +408,9 @@
   if (!film) return;
   const toggle = document.getElementById('filmToggle');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let enabled = !reduce.matches && !navigator.connection?.saveData;
+  const connection = navigator.connection;
+  const conserveData = () => connection?.saveData || ['slow-2g','2g','3g'].includes(connection?.effectiveType);
+  let enabled = !reduce.matches && !conserveData();
   let visible = false;
   const update = () => {
     if (!enabled || !visible || document.hidden) { film.pause(); return; }
@@ -410,7 +424,7 @@
   film.addEventListener('play', () => { toggle.textContent = 'Pause film'; });
   film.addEventListener('pause', () => { toggle.textContent = 'Play film'; });
   toggle.addEventListener('click', () => { enabled = film.paused; update(); });
-  reduce.addEventListener('change', () => { enabled = !reduce.matches; update(); });
+  reduce.addEventListener('change', () => { enabled = !reduce.matches && !conserveData(); update(); });
   document.addEventListener('visibilitychange', update);
   const start = () => new IntersectionObserver(entries => {
     visible = entries[0].isIntersecting;
