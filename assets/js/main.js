@@ -38,12 +38,19 @@
       pxPanels[i].style.transform='translateY('+t.toFixed(1)+'px) scale(1.12)';
     }
   }
-  var rvLast=0;
-  function onRv(){ var n=Date.now(); if(n-rvLast<60) return; rvLast=n; checkReveals(); fx(); }
-  window.addEventListener('scroll',onRv,{passive:true});
-  window.addEventListener('resize',onRv);
-  checkReveals(); fx(); setTimeout(function(){checkReveals();fx();},350); window.addEventListener('load',checkReveals);
-  setInterval(function(){checkReveals();fx();},450); /* safety net: guarantees reveals in throttled/background contexts */
+  let framePending = false;
+  function syncLayout() {
+    if (framePending) return;
+    framePending = true;
+    requestAnimationFrame(() => {
+      framePending = false;
+      checkReveals();
+      fx();
+    });
+  }
+  for (const event of ['scroll', 'resize', 'load', 'pageshow']) window.addEventListener(event, syncLayout, {passive:true});
+  if ('ResizeObserver' in window) new ResizeObserver(syncLayout).observe(document.body);
+  syncLayout();
   // entrance choreography
   setTimeout(function(){document.body.classList.add('entered')},90);
   // magnetic buttons
@@ -63,106 +70,121 @@
     q.addEventListener('click',function(){var o=q.parentElement.classList.toggle('open');q.setAttribute('aria-expanded',o?'true':'false');});
   });
 
-  // Contact / showings form -> delivers every lead by email (FormSubmit, no backend needed)
-  var form=document.getElementById('contactForm');
-  if(form){
-    var LEAD_EMAIL='lakewayluxurycarsuites@gmail.com';
-    var SHEET_URL='https://script.google.com/macros/s/AKfycbxCeJWIvZBKXYnWMrZbaVeMrdrKdV6rpDK1T_ac_-NVfSFDtBC3_nAPlZJqWZ8x6mXkUw/exec';/* Google Apps Script — logs every lead to the Sheet + emails via Gmail (primary, reliable) */
-    var q=new URLSearchParams(location.search).get('unit')||new URLSearchParams(location.search).get('model');
-    if(q){var msg=form.querySelector('#msg');if(msg)msg.value="I'm interested in "+q+". Please send availability, pricing, and a private tour.";}
-    form.addEventListener('submit',function(e){e.preventDefault();
-      var g=function(id){var el=document.getElementById(id);return el?(''+el.value).trim():'';};
-      var note=document.getElementById('formNote');
-      var btn=form.querySelector('button[type=submit]');
-      // Honeypot: a hidden field humans never see. If it's filled, it's a bot — quietly drop it.
-      if(g('hp')){ if(note){note.textContent='Thank you — your inquiry has been received. Our team will be in touch shortly.';note.style.color='#1c1a17';} if(btn){btn.textContent='Submitted ✓';btn.disabled=true;} return; }
-      var first=g('fn'),last=g('ln'),email=g('em');
-      if(!first||!last||!email){if(note){note.textContent='Please add your name and email so we can reach you.';note.style.color='#b3402e';}return;}
-      var payload={
-        Name:(first+' '+last).replace(/\s+/g,' ').trim(),
-        Email:email, Phone:g('ph'), Inquiry:g('ty'),
-        Preferred_Date:g('dt'), Preferred_Time:g('tm'), Message:g('msg'),
-        Source_Page:(document.title||'')+' — '+location.href,
-        _subject:'New lead — '+(document.title||'Lakeway Luxury Car Suites'),
-        _template:'table'
-      };
-      Object.keys(payload).forEach(function(k){if(payload[k]==='')delete payload[k];});
-      if(btn){btn.textContent='Sending…';btn.disabled=true;}
-      var succeeded=function(){
-        if(note){note.textContent='Thank you — your inquiry has been received. Our team will be in touch shortly.';note.style.color='#1c1a17';}
-        if(btn){btn.textContent='Submitted ✓';}
-        try{ if(window.fbq) fbq('track','Lead'); }catch(e){}
-        try{ if(window.gtag){ gtag('event','generate_lead',{currency:'USD'});
-          var GADS_LABEL='';/* paste the label after AW-18363514208/ to count as a Google Ads conversion */
-          if(GADS_LABEL) gtag('event','conversion',{send_to:'AW-18363514208/'+GADS_LABEL}); } }catch(e){}
-        form.reset();
-      };
-      var failed=function(){
-        if(note){note.innerHTML='We couldn’t send that automatically. Please call <a href="tel:+15127539942" style="border-bottom:1px solid currentColor">512‑753‑9942</a> or email <a href="mailto:Paul@TheDanielsTeamAustin.com" style="border-bottom:1px solid currentColor">Paul@TheDanielsTeamAustin.com</a>.';note.style.color='#b3402e';}
-        if(btn){btn.textContent='Try Again';btn.disabled=false;}
-      };
-      var backupFormSubmit=function(){ try{ fetch('https://formsubmit.co/ajax/'+LEAD_EMAIL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)}).catch(function(){}); }catch(e){} };
-      if(SHEET_URL&&SHEET_URL.indexOf('http')===0){
-        // Primary: Google Apps Script — logs to Sheet + emails via Gmail.
-        // keepalive:true lets the request finish even if the visitor navigates away/closes the tab.
-        // Retries cover transient network/backend blips before giving up to the fallback.
-        var send=function(triesLeft){
-          fetch(SHEET_URL,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
-            .then(function(r){return r.text();})
-            .then(function(t){ if(t&&t.indexOf('"ok":true')>-1){ succeeded(); } else { throw new Error('bad response'); } })
-            .catch(function(){ if(triesLeft>0){ setTimeout(function(){send(triesLeft-1);},1500); } else { backupFormSubmit(); failed(); } });
-        };
-        send(2); // up to 3 attempts total
-      } else {
-        // Fallback (no Sheet configured): FormSubmit, confirmed-delivery only
-        fetch('https://formsubmit.co/ajax/'+LEAD_EMAIL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(payload)})
-          .then(function(r){return r.json();})
-          .then(function(resp){ if(resp&&(resp.success===true||resp.success==='true')){ succeeded(); } else { failed(); } })
-          .catch(failed);
-      }
+  const form = document.getElementById('contactForm');
+  if (!form) return;
+  const field = id => form.querySelector('#' + id)?.value.trim() || '';
+  const note = document.getElementById('formNote');
+  const submit = form.querySelector('button[type=submit]');
+  const showing = Boolean(form.querySelector('#dt'));
+  const query = new URLSearchParams(location.search);
+  const unit = query.get('unit') || query.get('model');
+  if (unit && form.elements.msg) {
+    form.elements.msg.value = showing ? 'I would like to tour ' + unit + '.' : 'Please send details about ' + unit + '.';
+    if (/homesite/i.test(unit) && form.elements.ty) {
+      const option = Array.from(form.elements.ty.options).find(item => /homesite/i.test(item.value));
+      if (option) form.elements.ty.value = option.value;
+    }
+  }
+  if (showing) {
+    const today = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    form.elements.dt.min = today;
+  }
+  let busy = false;
+  let requestId;
+  form.addEventListener('input', () => { if (!busy) requestId = undefined; });
+  async function post(url, payload, fallback) {
+    const response = await fetch(url, {
+      method: 'POST', keepalive: true, signal: AbortSignal.timeout(18000),
+      headers: {'Content-Type': fallback ? 'application/json' : 'text/plain;charset=utf-8', 'Accept': 'application/json'},
+      body: JSON.stringify(payload)
     });
+    if (!response.ok) throw new Error('Request failed');
+    const result = await response.json();
+    if (fallback ? ![true,'true'].includes(result.success) : result.ok !== true) throw new Error('Request unconfirmed');
   }
-})();
-
-/* Interactive site plan (availability page) */
-(function(){
-  var plan=document.getElementById('plan'); if(!plan) return;
-  var P=function(k){return 'assets/img/'+k;};
-  var SUITES={
-    'L1':{name:'The Flagship Residence',model:'Completed · Move-In Ready',page:'residences.html',view:'Tour the Residence',status:'available',badge:'Move-In Ready',sqft:'5,004',bays:'Up to 10 cars + living',ceiling:'Two-story gallery',cta:'Book a Private Tour',img:P('property/photo-07.jpg')},
-    'L2':{name:'Residence Two',model:'Completed · The Twin Gallery',page:'contact.html?unit=Residence%20Two',view:'Contact Sales',status:'available',badge:'Completed',sqft:'Inquire',bays:'Twin gallery residence',ceiling:'Two-story gallery',cta:'Inquire About Residence Two',img:P('property/photo-09.jpg')},
-    'L3':{name:'Homesite L3',model:'Homesite',page:'availability.html',view:'View the Site Plan',status:'available',sqft:'Inquire',bays:'Details on request',ceiling:'Homesite',cta:'Inquire About This Homesite',img:P('property/photo-11.jpg')},
-    'L4':{name:'Homesite L4',model:'Homesite',page:'availability.html',view:'View the Site Plan',status:'available',sqft:'Inquire',bays:'Details on request',ceiling:'Homesite',cta:'Inquire About This Homesite',img:P('property/photo-15.jpg')},
-    'L5':{name:'Homesite L5',model:'Reserved',page:'availability.html',view:'View the Site Plan',status:'reserved',sqft:'Inquire',bays:'Details on request',ceiling:'Homesite',cta:'Join the Waitlist',img:P('property/photo-18.jpg')},
-    'L6':{name:'Homesite L6',model:'Homesite',page:'availability.html',view:'View the Site Plan',status:'available',sqft:'Inquire',bays:'Details on request',ceiling:'Homesite',cta:'Inquire About This Homesite',img:P('property/photo-19.jpg')}
-  };
-  var detail=document.getElementById('suiteDetail');
-  function render(id){
-    var s=SUITES[id]; if(!s) return;
-    plan.querySelectorAll('.unit').forEach(function(u){u.classList.toggle('selected',u.dataset.id===id)});
-    var sold=s.status!=='available';
-    var primary=s.cta||(sold?'Join the Waitlist':'Reserve This Lot');
-    var actions='<a class="btn '+(sold?'':'btn-solid')+' btn-sm" href="contact.html?unit='+encodeURIComponent(s.name)+'">'+primary+'</a><a class="btn btn-sm" href="'+s.page+'">'+(s.view||'Learn More')+'</a>';
-    var sizeVal=(/^[\d,]+$/.test(s.sqft)?s.sqft+' sf':s.sqft);
-    detail.innerHTML=
-      '<img src="'+s.img+'" alt="'+s.name+'" style="width:calc(100% + 68px);max-width:none;height:190px;object-fit:cover;margin:-34px -34px 26px">'
-      +'<span class="sd-status '+s.status+'">'+(s.badge||s.status)+'</span>'
-      +'<div class="sd-name">'+s.name+'</div>'
-      +'<div class="sd-sub">'+s.model+' · Texas Hill Country</div>'
-      +'<div class="sd-specs"><div><div class="k">Interior</div><div class="v">'+sizeVal+'</div></div>'
-      +'<div><div class="k">Capacity</div><div class="v" style="font-size:16px">'+s.bays+'</div></div>'
-      +'<div><div class="k">Gallery</div><div class="v" style="font-size:16px">'+s.ceiling+'</div></div>'
-      +'<div><div class="k">Ownership</div><div class="v" style="font-size:16px">Outright</div></div></div>'
-      +'<div class="sd-actions" style="margin-top:20px">'+actions+'</div>';
-  }
-  plan.querySelectorAll('.unit').forEach(function(u){
-    u.setAttribute('tabindex','0');
-    u.addEventListener('click',function(){render(u.dataset.id)});
-    u.addEventListener('keypress',function(e){if(e.key==='Enter')render(u.dataset.id)});
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy || !form.reportValidity()) return;
+    if (field('hp')) { note.textContent = 'Thank you for your inquiry.'; return; }
+    if (!field('fn') || !field('ln') || !field('em')) { note.textContent = 'Please enter your name and email.'; return; }
+    busy = true;
+    submit.disabled = true;
+    submit.textContent = 'Sending…';
+    requestId ||= Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16).padStart(8, '0')).join('');
+    const payload = {
+      Submission_ID: requestId, Name: field('fn') + ' ' + field('ln'), Email: field('em'), Phone: field('ph'),
+      Inquiry: showing ? 'Private showing request' : field('ty'), Preferred_Date: field('dt'), Preferred_Time: field('tm'),
+      Message: field('msg'), Source_Page: document.title + ' — ' + location.href,
+      _subject: 'New lead — ' + document.title, _template: 'table'
+    };
+    let channel = 'sheet';
+    try {
+      await post(form.action, payload, false);
+    } catch {
+      channel = 'backup_email';
+      try {
+        await post('https://formsubmit.co/ajax/lakewayluxurycarsuites@gmail.com', payload, true);
+      } catch {
+        note.innerHTML = 'We could not confirm receipt. Please call <a href="tel:+15127539942">512-753-9942</a> or email <a href="mailto:Paul@TheDanielsTeamAustin.com">the listing team</a>.';
+        submit.textContent = 'Try again';
+        submit.disabled = false;
+        busy = false;
+        return;
+      }
+    }
+    note.textContent = showing ? 'Your showing request was received. The listing team will confirm your appointment within one business day.' : 'Your inquiry was received. The listing team will be in touch.';
+    submit.textContent = 'Request received';
+    form.reset();
+    const leadType = showing ? 'showing_request' : 'property_inquiry';
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'generate_lead', {lead_type:leadType, submission_channel:channel, transaction_id:requestId});
+      const destination = form.dataset.adsConversion;
+      if (destination) window.gtag('event', 'conversion', {send_to:destination, transaction_id:requestId});
+    }
+    if (typeof window.fbq === 'function') window.fbq('track','Lead', {content_name:leadType}, {eventID:requestId});
   });
-  render('L1');
+
 })();
 
+/* Interactive site plan */
+(function(){
+  const plan = document.getElementById('plan');
+  if (!plan) return;
+  const detail = document.getElementById('suiteDetail');
+  const flagship = detail.innerHTML;
+  const units = Array.from(plan.querySelectorAll('.unit'));
+  function select(unit) {
+    const number = unit.dataset.id;
+    units.forEach(item => {
+      item.setAttribute('aria-pressed', String(item === unit));
+      item.classList.toggle('selected', item === unit);
+    });
+    if (number === 'L1') detail.innerHTML = flagship;
+    else {
+      const title = document.createElement('h3');
+      title.textContent = 'Homesite inquiry · ' + number;
+      const copy = document.createElement('p');
+      copy.textContent = 'This location is shown on the concept plan. Ask the listing team about parcel dimensions, release timing and current availability.';
+      const link = document.createElement('a');
+      link.className = 'btn btn-solid';
+      link.href = 'contact.html?unit=' + encodeURIComponent('Proposed homesite ' + number) + '#contactForm';
+      link.textContent = 'Inquire about this homesite';
+      detail.replaceChildren(title, copy, link);
+    }
+  }
+  units.forEach(unit => {
+    unit.setAttribute('role','button');
+    unit.setAttribute('tabindex','0');
+    unit.setAttribute('aria-controls','suiteDetail');
+    unit.setAttribute('aria-label', unit.dataset.id === 'L1' ? 'Flagship residence' : 'Proposed location ' + unit.dataset.id);
+    unit.addEventListener('click', () => select(unit));
+    unit.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(unit); }
+    });
+  });
+  select(units[0]);
+
+})();
 /* Lightbox — full-screen viewer with a public API (window.LB) */
 (function(){
   var lb=document.createElement('div'); lb.className='lightbox';
@@ -215,11 +237,11 @@
     countEl.textContent=(idx+1)+' / '+IDS.length;
     var ths=thumbsEl.querySelectorAll('img');
     ths.forEach(function(t,j){ t.classList.toggle('on', j===idx); });
-    var on=ths[idx]; if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+    var on=ths[idx]; if(document.activeElement?.closest('#showcase') && on?.scrollIntoView) on.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
   }
   IDS.forEach(function(n,j){
     var t=document.createElement('img');
-    t.src=P(n); t.loading='lazy'; t.alt='Photo '+(j+1);
+    t.src='assets/img/web/thumb-'+n+'.webp'; t.loading='lazy'; t.decoding='async'; t.alt='Photo '+(j+1);
     t.addEventListener('click',function(){ idx=j; renderMain(); });
     thumbsEl.appendChild(t);
   });
@@ -238,14 +260,34 @@
   var n=slides.length, i=0, timer=null;
   for(var d=0; d<n; d++){ var b=document.createElement('button'); b.setAttribute('aria-label','Slide '+(d+1)); (function(k){ b.addEventListener('click',function(){ go(k,true); }); })(d); dots.appendChild(b); }
   var dotEls=dots.querySelectorAll('button');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let visible = false;
+  function loadSlide(index) {
+    const template = slides[index].querySelector('template');
+    if (template) template.replaceWith(template.content.cloneNode(true));
+  }
   function go(k,manual){
     i=(k+n)%n;
+    loadSlide(i);
+    if (visible) loadSlide((i+1)%n);
     track.style.transform='translateX(-'+(i*100)+'%)';
     dotEls.forEach(function(el,j){ el.classList.toggle('on', j===i); });
     if(manual) restart();
   }
-  function next(){ go(i+1); }
-  function restart(){ if(timer) clearInterval(timer); timer=setInterval(next, 5000); }
+  function restart(){
+    clearInterval(timer);
+    if (visible && !document.hidden && !reduced.matches && !car.matches(':hover, :focus-within'))
+      timer=setInterval(() => go(i+1), 5000);
+  }
+  new IntersectionObserver(entries => {
+    visible = entries[0].isIntersecting;
+    if (visible) loadSlide((i+1)%n);
+    restart();
+  }).observe(car);
+  reduced.addEventListener('change', restart);
+  document.addEventListener('visibilitychange', restart);
+  car.addEventListener('focusin', restart);
+  car.addEventListener('focusout', () => requestAnimationFrame(restart));
   car.querySelector('.car-prev').addEventListener('click',function(){ go(i-1,true); });
   car.querySelector('.car-next').addEventListener('click',function(){ go(i+1,true); });
   car.addEventListener('mouseenter',function(){ if(timer) clearInterval(timer); });
@@ -293,7 +335,7 @@
 
 /* Subtle hero parallax (subpages; homepage keeps its slow zoom) */
 (function(){
-  var hero=document.querySelector('.hero:not(.kenburns) .hero-media img');
+  var hero=document.querySelector('.hero:not(.kenburns):not(.arrival) .hero-media img');
   if(!hero) return;
   var ticking=false;
   window.addEventListener('scroll',function(){
@@ -313,12 +355,27 @@
   fetch('assets/data/instagram.json',{cache:'no-cache'})
     .then(function(r){return r.ok?r.json():[];})
     .then(function(posts){
-      if(!posts||!posts.length) return; // no feed yet -> keep curated fallback
-      var glyph='<span class="ig-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17" cy="7" r="1.1" fill="currentColor" stroke="none"/></svg></span>';
-      grid.innerHTML=posts.map(function(p){
-        var alt=(p.caption||'Instagram post').replace(/"/g,'&quot;');
-        return '<a class="ig-cell" href="'+p.permalink+'" target="_blank" rel="noopener"><img src="'+p.img+'" alt="'+alt+'" loading="lazy"/>'+glyph+'</a>';
-      }).join('');
+      if (!Array.isArray(posts)) return;
+      const links = [];
+      for (const post of posts.slice(0, 3)) {
+        if (!/^https:\/\/(?:www\.)?instagram\.com\/(?:p|reel|tv)\//.test(post.permalink) ||
+            !/^assets\/img\/instagram\/[\w.-]+\.(jpg|webp|png)$/.test(post.img)) continue;
+        const link = document.createElement('a');
+        link.href = post.permalink;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.className = 'ig-cell';
+        const img = document.createElement('img');
+        img.src = post.img;
+        img.alt = post.caption || 'View this post on Instagram';
+        img.loading = 'lazy';
+        link.append(img);
+        links.push(link);
+      }
+      if (links.length) {
+        grid.replaceChildren(...links);
+        grid.previousElementSibling.textContent = 'From our Instagram';
+      }
     })
     .catch(function(){});
 })();
@@ -331,4 +388,34 @@
   if(!('IntersectionObserver' in window)){ frames.forEach(load); return; }
   var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ load(e.target); io.unobserve(e.target); } }); },{rootMargin:'400px 0px'});
   frames.forEach(function(f){ io.observe(f); });
+})();
+
+/* Keep the poster visible while the page loads and when visitors prefer less motion. */
+(function () {
+  const film = document.getElementById('galleryFilm');
+  if (!film) return;
+  const toggle = document.getElementById('filmToggle');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let enabled = !reduce.matches && !navigator.connection?.saveData;
+  let visible = false;
+  const update = () => {
+    if (!enabled || !visible || document.hidden) { film.pause(); return; }
+    if (!film.getAttribute('src')) film.src = matchMedia('(max-width:860px)').matches
+      ? 'assets/video/gallery-loop-mobile.mp4' : 'assets/video/gallery-loop.mp4';
+    film.play().catch(() => {});
+  };
+  toggle.hidden = false;
+  film.addEventListener('playing', () => { film.classList.add('ready'); });
+  film.addEventListener('error', () => { film.classList.remove('ready'); toggle.hidden = true; });
+  film.addEventListener('play', () => { toggle.textContent = 'Pause film'; });
+  film.addEventListener('pause', () => { toggle.textContent = 'Play film'; });
+  toggle.addEventListener('click', () => { enabled = film.paused; update(); });
+  reduce.addEventListener('change', () => { enabled = !reduce.matches; update(); });
+  document.addEventListener('visibilitychange', update);
+  const start = () => new IntersectionObserver(entries => {
+    visible = entries[0].isIntersecting;
+    update();
+  }).observe(film);
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, {once:true});
 })();
