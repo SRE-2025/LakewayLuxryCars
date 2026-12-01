@@ -818,3 +818,10 @@ header.scrolled .nb-full img{height:48px}
 /* The gallery photos and forms below the fold can paint as they approach view. */
 .collection-gallery, .connect.sec-gold {content-visibility:auto;contain-intrinsic-size:auto 800px}
 .arrival .hero-media picture {display:block}
+
+.siteplan .hint, .sec-light .form-note {color:#574f43;font-size:13px}
+.sec-light .contact-strip .k {color:#60491a;font-size:12px}
+.model-copy .size, .showing-request .contact-info .gold {color:#70501f}
+@media (prefers-reduced-motion:reduce) {
+  .reveal:not(.statement *), .reveal-img:not(.statement *) {opacity:1;transform:none;transition:none}
+}
