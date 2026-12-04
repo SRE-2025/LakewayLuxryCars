@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 import os
+import sys
+from pathlib import Path
 OUT = os.path.dirname(os.path.abspath(__file__))
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"/>'
@@ -112,6 +114,24 @@ def write(name, *parts):
     with open(os.path.join(OUT,name),'w',encoding='utf-8') as f:
         f.write(''.join(parts))
 
+def write_amenities():
+    root = Path(OUT)
+    main = (root / 'templates' / 'amenities-main.html').read_text(encoding='utf-8').strip()
+    page = root / 'amenities.html'
+    if page.exists():
+        # Preserve the production navigation, measurement tags, SEO metadata and footer.
+        before, rest = page.read_text(encoding='utf-8').split('</header>', 1)
+        _, footer = rest.split('<footer>', 1)
+        write(page.name, before, '</header>\n', main, '\n<footer>', footer)
+    else:
+        opening = head('Flagship Amenities', 'Explore the completed flagship gallery, lounge, kitchen and living quarters.')
+        opening = opening.replace('</head>', '<link rel="stylesheet" href="assets/css/amenities.css?v=1"/></head>')
+        write(page.name, opening, header('ownership'), main, FOOTER)
+
+if sys.argv[1:] == ['--amenities-only']:
+    write_amenities()
+    sys.exit(0)
+
 # ---------- model data ----------
 MODELS=[
  dict(slug='summit',name='The Summit',tier='Flagship Residence',sqft='6,000 sf + mezzanine',cars='10–12 cars + full living level',ceiling='28 ft',power='250 AMP + generator',price='From $2,150,000',img='lineup.jpg',avail='1 available now',idx='01',
@@ -129,7 +149,7 @@ MODELS=[
  dict(slug='retreat',name='The Retreat',tier='Garage Residence',sqft='2,250 sf + loft',cars='4–6 cars + loft',ceiling='22 ft',power='150 AMP + generator ready',price='From $895,000',img='ferrari.jpg',avail='3 available now',idx='04',
    blurb='A clean, private home base with thoughtful storage and a comfortable loft above.',
    long=['The Retreat is a refined, private home base — thoughtful storage below and a comfortable finished loft above. Everything close, secure, and effortlessly ready for the drive.',
-     'It is the most accessible way into the community without compromising the standard: the same construction, security, and membership as every Lakeway residence.']),
+     'It is the most accessible way into the community without compromising the standard: a gallery floor paired with a finished living level.']),
  dict(slug='garage-suite',name='The Garage Suite',tier='Studio Residence',sqft='1,500 sf',cars='3–4 cars + studio',ceiling='20 ft',power='150 AMP',price='From $645,000',img='exterior.jpg',avail='Coming in Phase II',idx='05',
    blurb='Flexible luxury that blends modern architecture with premium utility.',
    long=['The Garage Suite is a flexible, single-level studio residence — clean architecture, premium finishes, and room for a tight, well-loved collection.',
@@ -138,27 +158,27 @@ MODELS=[
 MBY={m['slug']:m for m in MODELS}
 
 MARQUEE=('<div class="strip"><div class="strip-track">'
- +('<span>Deeded Ownership</span><span>Climate Controlled</span><span>24/7 Security</span><span>Hill Country</span><span>Live · Work · Collect</span><span>Concierge</span>'*2)
+ +('<span>Deeded Ownership</span><span>Finished Living Quarters</span><span>Gallery Lighting</span><span>Hill Country</span><span>Live · Work · Collect</span><span>Gallery Lounge</span>'*2)
  +'</div></div>')
 
 # ---------- 1. HOME ----------
 home_actions='<div class="hero-actions"><a href="residences.html" class="btn btn-solid">View Residences</a><a href="availability.html" class="btn">See Availability</a></div>'
 write('index.html',
-  head('Private Automotive Gallery Residences in the Texas Hill Country','Own a private car-gallery residence in Lakeway, Texas — deeded live-work-collect suites from 1,500 to 6,000 sq ft in a gated Hill Country community.'),
+  head('Private Automotive Gallery Residences in the Texas Hill Country','Own a private car-gallery residence in Lakeway, Texas — deeded live-work-collect suites from 1,500 to 6,000 sq ft in a Hill Country community.'),
   header('home'),
   hero('Lakeway · Texas Hill Country','Owning the car was <em>only the beginning.</em>',
-    'Private car-gallery residences west of Austin — live, work, and collect under one roof, in a gated Hill Country community built for people who move differently.',
+    'Private car-gallery residences west of Austin — live, work, and collect under one roof, in a Hill Country community built for people who move differently.',
     'lineup.jpg', home_actions, short=False),
   MARQUEE,
   split('The Residences','Luxury found a <span class="gold">new address in Texas.</span>',
-    ['Each residence pairs a private, climate-controlled car gallery with finished living space above — deeded real property, from 1,500 to 6,000 square feet.',
+    ['Each residence pairs a private car gallery with finished living space above — deeded real property, from 1,500 to 6,000 square feet.',
      'Five models across four buildings. Choose your model, then pick your exact unit on the live availability plan.'],
     'exterior.jpg', reverse=True, btn=('Explore the Residences','residences.html')),
   cards('Suite Features','Craftsmanship, from the slab up.','Every detail serves two masters: preserving the automobile, and deepening the pleasure of owning it.',
-    [('01','Climate &amp; Preservation','Precision climate, humidity control, and battery tending keep every car concours-ready through a Texas summer and beyond.'),
-     ('02','Fortress Security','Gated grounds, 24/7 monitoring, biometric entry, and per-suite alarms guard the irreplaceable.'),
+    [('01','Living Quarters','The finished living space includes a private bedroom and residential kitchen.'),
+     ('02','Gallery Lighting','Overhead lights illuminate the collection across the open gallery floor.'),
      ('03','Bespoke Interiors','Lounges, lifts, bars, mezzanines, and museum-grade lighting — finished by our team to gallery standard.')], bg=True),
-  stats([('5','Residence Models'),('28 ft','Clear Heights'),('24/7','Secured Access'),('100%','Deeded Ownership')]),
+  stats([('5','Residence Models'),('28 ft','Clear Heights'),('2','Flagship Levels'),('100%','Deeded Ownership')]),
   split('Our Story','Built by Texans who <span class="gold">get it.</span>',
     ['For the true enthusiast, the hunt never ends with the keys. What follows is the search for a place to keep the car, share it, and live beside it.',
      'Lakeway Luxury Car Suites answers that: a private Hill Country destination where remarkable automobiles and the people who love them come together.'],
@@ -181,7 +201,7 @@ write('residences.html',
   header('residences'),
   crumb([('Home','index.html'),('Residences',None)]),
   hero('The Residences','Five models. <em>One standard.</em>',
-    'Every residence pairs a private climate-controlled car gallery with finished living space above. Explore each model, then choose your unit.','mclaren.jpg'),
+    'Every residence pairs a private car gallery with finished living space above. Explore each model, then choose your unit.','mclaren.jpg'),
   f'<section class="section" style="padding-bottom:0"><div class="wrap center reveal" style="max-width:700px;margin:0 auto"><div class="star-rule"><span>★</span></div><div class="eyebrow center">Choose Your Model</div><h2 class="section-title">Room for every collection.</h2><p class="lede" style="margin:18px auto 40px">From a focused single-marque studio to a flagship built to host at scale — all deeded, all delivered turn-key.</p></div></section>',
   f'<section style="padding-bottom:0">{rows}</section>',
   cta('Availability','Ready to pick your <span class="gold">exact unit?</span>',
@@ -283,57 +303,30 @@ write('floor-plans.html',
 
 # ---------- 10. FEATURES ----------
 write('features.html',
-  head('Features & Craftsmanship','Climate control, fortress security, bespoke interiors, concierge, and deeded ownership — the craftsmanship behind every Lakeway residence.'),
+  head('Features & Craftsmanship','Explore gallery lighting, the mezzanine lounge and the residential kitchen in the completed Lakeway flagship.'),
   header('ownership'),
   crumb([('Home','index.html'),('Ownership','features.html'),('Features',None)]),
   hero('Features &amp; Craftsmanship','Craftsmanship, <em>from the slab up.</em>','Every decision serves two masters: preserving the automobile, and deepening the pleasure of owning it.','ferrari.jpg'),
   cards('Suite Features','The essentials, done right.','',
-    [('01','Climate &amp; Preservation','Precision temperature and humidity control, filtered air, and battery tending keep every car concours-ready.'),
-     ('02','Fortress Security','Gated grounds, 24/7 monitored surveillance, biometric entry, and individual suite alarms.'),
+    [('01','Living Quarters','The finished living space includes a private bedroom and residential kitchen.'),
+     ('02','Gallery Lighting','Overhead lights illuminate the collection across the open gallery floor.'),
      ('03','Bespoke Interiors','Lounges, four-post lifts, bars, mezzanines, and museum-grade display lighting, finished by our team.'),
-     ('04','Concierge &amp; Detailing','On-site detailing, transport, fuel and startup service, and white-glove concierge.'),
-     ('05','The Members Community','A private circle of Texas collectors — curated drives, track days, and gatherings.'),
+     ('04','Residential Kitchen','An island with counter seating opens onto the living area.'),
+     ('05','The Gallery Lounge','Look out over the collection from the mezzanine seating area.'),
      ('06','Deeded Ownership','Own your suite outright as real property — an appreciating Hill Country asset.')]),
   split('Architecture','Engineered for the <span class="gold">Hill Country.</span>',
     ['Steel-and-stone construction, oversized glass bay doors, and clear heights to 28 feet give room for lifts, mezzanines, and drama.',
      'Landscaped grounds, paved motor courts, and long sightlines make arriving as satisfying as the drive out.'],
     'exterior.jpg', reverse=True, btn=('See the Amenities','amenities.html'), border=True),
-  stats([('28 ft','Clear Heights'),('6,000 sf','Largest Residence'),('250','Amp Service'),('365','Days Climate Controlled')]),
+  stats([('28 ft','Clear Heights'),('6,000 sf','Largest Residence'),('250','Amp Service'),('2','Flagship Levels')]),
   cta('See It','Come see the <span class="gold">craftsmanship</span> in person.','Book a private walkthrough of the grounds and a finished residence.','Request a Private Tour','contact.html','dream-car.jpg'),
   FOOTER)
 
 # ---------- 11. AMENITIES ----------
-AM=[('01','The Owners Club','A members-only clubhouse for hosting, meetings, and unwinding — the heart of the community, appointed to the same standard as the residences.'),
-    ('02','Resort-Style Grounds','Landscaped Hill Country grounds, shaded motor courts, and gathering space designed for cars-and-coffee mornings and evening events.'),
-    ('03','Concierge Service','Detailing, transport coordination, fuel and startup, and trusted specialist referrals — handled, so you only enjoy the drive.'),
-    ('04','Catering &amp; Event Kitchen','A full prep kitchen supporting private chefs, curated dinners, and elevated gatherings without leaving the property.'),
-    ('05','Secure Smart Access','Gated entry, 24/7 monitoring, and smart access control across the community and every private suite.'),
-    ('06','EV &amp; Startup Ready','Integrated EV charging and battery maintenance keep every vehicle — classic or electric — ready to roll.')]
-am_html=''.join(f'<div class="amenity reveal"><div class="an">{n}</div><div><h3>{h}</h3><p>{p}</p></div></div>' for n,h,p in AM)
-write('amenities.html',
-  head('Amenities','The owners club, concierge, secured grounds, and community amenities at Lakeway Luxury Car Suites.'),
-  header('ownership'),
-  crumb([('Home','index.html'),('Ownership','features.html'),('Amenities',None)]),
-  hero('Amenities','More than a place <em>to park.</em>','Ownership reaches well beyond four walls — into a community and a set of services built around the way collectors actually live.','lineup.jpg'),
-  f'<section class="section"><div class="wrap" style="max-width:900px">{am_html}</div></section>',
-  cta('Membership','Every residence includes <span class="gold">the community.</span>','See the full slate of owner benefits and how membership works.','Explore Membership','membership.html','ferrari.jpg'),
-  FOOTER)
+write_amenities()
 
-# ---------- 12. MEMBERSHIP ----------
-write('membership.html',
-  head('Membership & Owner Benefits','Ownership at Lakeway includes membership in a private community of Texas collectors — curated drives, events, concierge, and priority access.'),
-  header('ownership'),
-  crumb([('Home','index.html'),('Ownership','features.html'),('Membership',None)]),
-  hero('Members Only','Belonging, <em>included.</em>','An address is where it starts. What keeps owners here is the company they keep — a private circle of Texas collectors.','ferrari.jpg'),
-  cards("What's Included",'More than ownership.','Every Lakeway residence includes membership in the community.',
-    [('01','Curated Drives','Members-only Hill Country routes, sunrise runs, and seasonal rallies through some of Texas’s best driving country.'),
-     ('02','Private Events','Cars &amp; coffee, marque nights, catered dinners, and off-site experiences built around the collection.'),
-     ('03','Concierge Service','Detailing, transport, startup and fueling, and trusted specialist referrals — a call away.'),
-     ('04','The Owners Lounge','A shared members’ space to host, unwind, and talk shop with people who understand the obsession.'),
-     ('05','Priority Access','First look at future phases and residences before they are released to the public.'),
-     ('06','A Real Network','Buy, sell, and discover among fellow owners — a trusted circle for the cars and the connections.')]),
-  cta('Sign In. Start Up.','Membership begins with <span class="gold">ownership.</span>','Register to learn more about joining the founding circle.','Request Membership Details','contact.html','lineup.jpg'),
-  FOOTER)
+# ---------- 12. RETIRED MEMBERSHIP URL ----------
+write('membership.html', '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="robots" content="noindex"/><meta http-equiv="refresh" content="0; url=/"/><title>Lakeway Luxury Car Suites</title></head><body><a href="/">Continue to Lakeway Luxury Car Suites</a></body></html>')
 
 # ---------- 13. RESERVATION ----------
 STEPS=[('1','Schedule a Private Site Visit','Tour the grounds and a finished residence with our team, and talk through the models, buildings, and available units.'),
@@ -362,13 +355,12 @@ write('community.html',
   crumb([('Home','index.html'),('Community','community.html'),('Community &amp; Lifestyle',None)]),
   hero('Community &amp; Lifestyle','The people make <em>the place.</em>','A residence is where it begins. What owners come back for is the company — a private circle that speaks the same language.','mclaren.jpg'),
   split('The Culture','A shared <span class="gold">obsession.</span>',
-    ['Lakeway is built around the simple truth that cars are better shared. Owners gather for morning coffee runs, marque nights, and long Hill Country drives.',
+    ['Lakeway is built around the simple truth that cars are better shared. The residential kitchen and gallery lounge make room to spend time with friends after a drive.',
      'It is a community of collectors, entrepreneurs, and enthusiasts — discreet, welcoming, and genuinely into the machines.'],
     'dream-car.jpg'),
-  cards('Life at Lakeway','What the calendar looks like.','',
-    [('01','Cars &amp; Coffee','Relaxed weekend mornings on the motor court, collections out, conversation easy.'),
-     ('02','Hill Country Drives','Curated routes through some of the best driving roads in Texas, run by members.'),
-     ('03','Marque Nights &amp; Dinners','Catered evenings and marque celebrations hosted in the owners club.')], bg=True),
+  split('The Gallery Lounge','See the collection from above.',
+    ['The mezzanine looks out over the gallery. There is room for guests to sit together after a drive.'],
+    'dream-car.jpg', reverse=True),
   cta('Join','Come see where you <span class="gold">belong.</span>','Book a visit and feel the community for yourself.','Request a Private Tour','contact.html','ferrari.jpg'),
   FOOTER)
 
@@ -416,14 +408,14 @@ write('about.html',
   FOOTER)
 
 # ---------- 18. FAQ ----------
-FAQ=[('What exactly am I buying?','A deeded car-gallery residence — real property you own outright, not a lease or storage rental. Each suite pairs a private climate-controlled gallery with finished living space above.'),
+FAQ=[('What exactly am I buying?','A deeded car-gallery residence — real property you own outright, not a lease or storage rental. Each suite pairs a private car gallery with finished living space above.'),
  ('What sizes are available?','Five models from roughly 1,500 sf (The Garage Suite) to 6,000 sf (The Summit flagship), holding from 3–4 up to 10–12 cars. See the Residences pages for each.'),
  ('How much does a residence cost?','Pricing in the Founders Phase starts in the mid-six figures and varies by model, building, level, and configuration. Current figures are shown on each model page; contact us for the latest.'),
  ('Is financing available?','Yes. We have partnered with Texas-based private lending groups to offer competitive financing for qualified buyers, alongside cash purchase.'),
  ('Can I live in my residence?','The suites are designed as live–work–collect spaces with finished living areas. Residency and use are subject to local zoning and community rules — our team will walk you through the specifics.'),
  ('How do I reserve a unit?','Schedule a site visit, choose your unit on the site plan, review the reservation packet, and place the unit on hold with earnest money. Reservations are prioritized in the order received.'),
  ('What is delivered with the suite?','Climate-controlled HVAC, heavy-amp power, generator readiness, water, and a finished shell — with custom upgrade packages available for lifts, lounges, baths, and lighting.'),
- ('Does ownership include the community?','Yes — every residence includes membership in the Lakeway community, with curated drives, events, concierge service, and access to the owners club.')]
+ ('How can I visit?','Request a private showing of the completed flagship through the listing team.')]
 faq_html=''.join(f'<div class="faq-item reveal"><button class="faq-q">{q}</button><div class="faq-a"><p>{a}</p></div></div>' for q,a in FAQ)
 write('faq.html',
   head('FAQ','Answers to common questions about owning a car-gallery residence at Lakeway — pricing, sizes, financing, reservations, and delivery.'),

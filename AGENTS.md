@@ -6,6 +6,8 @@ This file briefs Codex on the project. Read it fully before making changes.
 A 20-page marketing website for **Lakeway Luxury Car Suites** — a luxury **car-condo / gallery-residence community** in Lakeway, Texas (Hill Country, ~25 min west of Austin, near Lake Travis). Owners buy a deeded private car gallery with finished living space above ("live–work–collect"). It is a pre-sale / reservation-phase site whose job is **lead generation**.
 
 ## Business model (important context)
+- Current flagship amenities guidance from Compass Media (December 2026) takes precedence over the original concept brief below. The listing photographs support the gallery and its lighting, the mezzanine lounge and wet bar, the residential kitchen, and the finished living quarters. Climate control applies to the living quarters. Showings are by appointment. Omit gated security, smart access, monitoring, concierge or car care, EV charging, battery tending and startup services from site copy and marketing. The client has also ruled out a clubhouse and membership. Organized events, catering and grounds services would need separate confirmation.
+- The current Amenities page body is in `templates/amenities-main.html`. Run `python build.py --amenities-only` after editing it. This preserves the published page's header, metadata and lead tracking. The full generator is the original 20-page draft.
 - Units are sold in limited **phases**: sell the current release, then build more. Copy uses a "Founders Reservation Phase" framing.
 - The owner (agency operator) wants the site **hand-coded and owner-managed** so the end client depends on them for edits (a monthly retainer model). Do **not** move this to WordPress/Elementor or a CMS the client can self-edit.
 

@@ -1,0 +1,37 @@
+/* A photo-led tour of the completed flagship. */
+.suite-amenities {border-top:124px solid #201e1b;color:#28241e}
+.suite-amenities h1,.suite-amenities h2,.suite-amenities h3 {font-family:var(--serif);font-weight:500;line-height:1.12;text-wrap:balance}
+.suite-amenities h1 {font-size:clamp(2.8rem,5.4vw,5.25rem);margin:0 0 .32em}
+.suite-amenities h1 em {display:block;font-style:normal;color:#735621}
+.suite-amenities h2 {font-size:clamp(2rem,4vw,3.6rem);margin-bottom:.55em}
+.suite-amenities h3 {font-size:clamp(1.55rem,2.6vw,2.2rem);margin:.8em 0 .35em}
+.suite-amenities p:not(.eyebrow) {font-size:clamp(1.05rem,1.25vw,1.19rem);font-weight:400;color:#49433b;line-height:1.6;max-width:57ch}
+.suite-amenities img {width:100%;height:auto;display:block}
+.amenities-opening {background:#f3efe6;padding:clamp(38px,5vw,76px) 0}
+.amenities-opening-grid,.amenities-quarters-grid {display:grid;align-items:center;gap:clamp(26px,5vw,80px)}
+.amenities-opening-grid {grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+.amenities-intro .eyebrow {color:#70531c;font-size:.77rem;letter-spacing:.19em}
+.amenities-facts {display:flex;flex-wrap:wrap;gap:12px 28px;border-top:1px solid #c7bca9;padding-top:16px;margin:24px 0 16px}
+.amenities-facts dt {font-size:.83rem;color:#675d4d}
+.amenities-facts dd {font:500 clamp(1.1rem,2vw,1.55rem)/1.45 var(--serif)}
+.amenities-link {display:inline-block;color:#664a1b;font-weight:500;text-decoration:underline;text-underline-offset:5px;padding:8px 0}
+.amenities-link span {margin-left:.25em}
+.amenities-interiors,.amenities-quarters {padding:clamp(44px,6vw,90px) 0}
+.amenities-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(32px,4vw,64px)}
+.amenities-interiors h2 {margin-bottom:.8em}
+.amenities-quarters {background:#ebe5da}
+.amenities-quarters-grid {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.amenities-quarters p+p {margin-top:.8em}
+.amenities-quarters .btn {margin-top:22px}
+@media(max-width:800px){
+  .suite-amenities {border-top-width:104px}
+  .amenities-opening-grid,.amenities-quarters-grid {grid-template-columns:1fr}
+  .amenities-intro,.amenities-quarters-grid>div {text-align:center}
+  .amenities-intro p,.amenities-quarters-grid p {margin-inline:auto}
+  .amenities-facts {justify-content:center}
+}
+@media(max-width:700px){
+  .amenities-pair {grid-template-columns:1fr}
+  .amenities-interiors h2,.amenities-pair article {text-align:center}
+  .amenities-pair p {margin-inline:auto}
+}
