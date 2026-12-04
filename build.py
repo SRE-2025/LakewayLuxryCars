@@ -125,7 +125,7 @@ def write_amenities():
         write(page.name, before, '</header>\n', main, '\n<footer>', footer)
     else:
         opening = head('Flagship Amenities', 'Explore the completed flagship gallery, lounge, kitchen and living quarters.')
-        opening = opening.replace('</head>', '<link rel="stylesheet" href="assets/css/amenities.css?v=1"/></head>')
+        opening = opening.replace('</head>', '<link rel="stylesheet" href="assets/css/amenities.css?v=2"/></head>')
         write(page.name, opening, header('ownership'), main, FOOTER)
 
 if sys.argv[1:] == ['--amenities-only']:
