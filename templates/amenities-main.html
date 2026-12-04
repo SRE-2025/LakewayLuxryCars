@@ -5,14 +5,17 @@
         <p class="eyebrow">Lakeway, Texas · Suite amenities</p>
         <h1 id="amenities-title">Inside the <em>flagship.</em></h1>
       </div>
-      <p>Explore the 5,004-square-foot residence on O’Reilly Drive. Choose a space below to see its features in the original listing photographs.</p>
+      <div class="visit-intro">
+        <p>Explore the 5,004-square-foot car gallery residence at 1301 O’Reilly Drive in Lakeway.</p>
+        <a class="visit-intro-link" href="showings.html#contactForm">Arrange a private tour <span aria-hidden="true">→</span></a>
+      </div>
     </section>
 
     <nav class="space-nav" aria-label="Explore the flagship spaces">
-      <a href="#gallery" id="tab-gallery">Car gallery</a>
-      <a href="#lounge" id="tab-lounge">Lounge &amp; wet bar</a>
-      <a href="#kitchen" id="tab-kitchen">Residential kitchen</a>
-      <a href="#quarters" id="tab-quarters">Living quarters</a>
+      <a href="#gallery" id="tab-gallery"><img src="assets/img/web/thumb-35.webp" alt="" width="64" height="44">Car gallery</a>
+      <a href="#lounge" id="tab-lounge"><img src="assets/img/web/thumb-06.webp" alt="" width="64" height="44">Lounge &amp; wet bar</a>
+      <a href="#kitchen" id="tab-kitchen"><img src="assets/img/web/thumb-16.webp" alt="" width="64" height="44">Residential kitchen</a>
+      <a href="#quarters" id="tab-quarters"><img src="assets/img/web/thumb-26.webp" alt="" width="64" height="44">Living quarters</a>
     </nav>
 
     <section class="space-panel" id="gallery" aria-labelledby="heading-gallery">
@@ -31,7 +34,7 @@
       <div class="space-story">
         <p class="space-name">Car gallery</p>
         <h2 id="heading-gallery">The collection on display.</h2>
-        <p>The gallery’s two-story volume gives each car room to be seen. Overhead lights follow the exposed roof trusses, and the view from the mezzanine shows how the cars sit together on the floor.</p>
+        <p>Overhead lights trace the exposed roof trusses above the cars. From the mezzanine you can see the whole collection, including the space between each parking position.</p>
         <dl><dt>Gallery capacity</dt><dd>Up to 10 cars</dd></dl>
         <p class="space-note">Bring your vehicle dimensions to the showing to check door clearance and parking positions.</p>
       </div>
@@ -110,5 +113,21 @@
       </div>
     </section>
   </div>
+  <dialog class="space-viewer" aria-labelledby="viewer-room">
+    <div class="viewer-layout">
+      <div class="viewer-heading">
+        <h2 id="viewer-room"></h2>
+        <form method="dialog"><button type="submit" autofocus>Close <span aria-hidden="true">×</span></button></form>
+      </div>
+      <div class="viewer-image" id="viewer-image" role="region" aria-label="Enlarged room photo"><img alt=""></div>
+      <div class="viewer-tools">
+        <p class="viewer-status" aria-live="polite" aria-atomic="true"></p>
+        <div class="viewer-actions">
+          <button class="viewer-zoom" type="button" aria-controls="viewer-image" hidden>Zoom in</button>
+          <button class="viewer-switch" type="button"></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
 </main>
-<script src="assets/js/amenities.js?v=1" defer></script>
+<script src="assets/js/amenities.js?v=2" defer></script>

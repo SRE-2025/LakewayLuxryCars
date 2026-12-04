@@ -5,6 +5,50 @@
   const nav = guide.querySelector('.space-nav');
   const tabs = Array.from(nav.querySelectorAll('a[href^="#"]'));
   const rooms = tabs.map(tab => document.getElementById(tab.hash.slice(1)));
+  const viewer = guide.querySelector('.space-viewer');
+  if (!viewer) return;
+  const imageArea = viewer.querySelector('.viewer-image');
+  const viewerPhoto = imageArea.querySelector('img');
+  const viewerStatus = viewer.querySelector('.viewer-status');
+  const switchButton = viewer.querySelector('.viewer-switch');
+  const zoomButton = viewer.querySelector('.viewer-zoom');
+  let stepView;
+
+  function resetZoom() {
+    imageArea.classList.remove('is-zoomed');
+    imageArea.removeAttribute('tabindex');
+    zoomButton.textContent = 'Zoom in';
+  }
+  function updateZoomButton() {
+    if (viewer.open && !imageArea.classList.contains('is-zoomed')) {
+      zoomButton.hidden = viewerPhoto.naturalWidth <= viewerPhoto.clientWidth + 1;
+    }
+  }
+  viewerPhoto.addEventListener('load', updateZoomButton);
+  window.addEventListener('resize', updateZoomButton);
+  zoomButton.addEventListener('click', () => {
+    if (imageArea.classList.contains('is-zoomed')) {
+      resetZoom();
+    } else {
+      imageArea.classList.add('is-zoomed');
+      imageArea.tabIndex = 0;
+      imageArea.scrollLeft = (imageArea.scrollWidth - imageArea.clientWidth) / 2;
+      imageArea.scrollTop = (imageArea.scrollHeight - imageArea.clientHeight) / 2;
+      imageArea.focus({preventScroll:true});
+      zoomButton.textContent = 'Fit photo';
+    }
+  });
+  switchButton.addEventListener('click', () => stepView(1));
+  viewer.addEventListener('keydown', event => {
+    if (event.target === imageArea && imageArea.classList.contains('is-zoomed')) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    stepView(event.key === 'ArrowLeft' ? -1 : 1);
+  });
+  viewer.addEventListener('close', () => {
+    stepView = undefined;
+    resetZoom();
+  });
 
   function select(index, animate = false) {
     tabs.forEach((tab, i) => {
@@ -52,10 +96,11 @@
     const fullSize = room.querySelector('.space-enlarge');
     const photo = fullSize.querySelector('img');
     const caption = room.querySelector('.space-caption');
-    const views = room.querySelectorAll('.space-views a');
-    views.forEach(view => view.addEventListener('click', event => {
-      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-      event.preventDefault();
+    const views = Array.from(room.querySelectorAll('.space-views a'));
+    let current = 0;
+    function displayView(index) {
+      const view = views[index];
+      current = index;
       fullSize.href = view.href;
       fullSize.setAttribute('aria-label', 'Open full-size photo: ' + view.dataset.alt);
       photo.height = Number(view.dataset.height);
@@ -67,7 +112,38 @@
         if (link === view) link.setAttribute('aria-current', 'true');
         else link.removeAttribute('aria-current');
       });
+    }
+
+    views.forEach((view, index) => view.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      displayView(index);
     }));
+
+    if (typeof viewer.showModal === 'function') {
+      fullSize.setAttribute('aria-haspopup', 'dialog');
+      fullSize.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+        event.preventDefault();
+        viewer.querySelector('h2').textContent = tab.textContent;
+        function showLargeView() {
+          const view = views[current];
+          resetZoom();
+          viewerPhoto.alt = view.dataset.alt;
+          viewerPhoto.src = view.href;
+          viewerStatus.textContent = (current + 1) + ' of ' + views.length + ' · ' + view.dataset.caption;
+          switchButton.textContent = 'Show ' + views[(current + 1) % views.length].textContent.toLowerCase();
+        }
+        stepView = direction => {
+          displayView((current + direction + views.length) % views.length);
+          showLargeView();
+        };
+        showLargeView();
+        fullSize.focus({preventScroll:true});
+        viewer.showModal();
+        updateZoomButton();
+      });
+    }
   });
 
   select(indexFromAddress());
