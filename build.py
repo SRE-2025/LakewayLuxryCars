@@ -141,7 +141,7 @@ def write_amenities():
 def write_availability():
     write_published_page('availability', 'Availability &amp; Site Plan',
                          'Explore 13 lots in Lakeway and request a showing of the residence on Lot 12.',
-                         'residences', 'assets/css/availability.css?v=1')
+                         'residences', 'assets/css/availability.css?v=2')
 
 
 if sys.argv[1:] == ['--amenities-only']:

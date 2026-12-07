@@ -154,45 +154,41 @@
 
 })();
 
-/* Interactive site plan */
-(function(){
-  const plan = document.getElementById('plan');
-  if (!plan) return;
-  const detail = document.getElementById('suiteDetail');
-  const flagship = detail.innerHTML;
-  const units = Array.from(plan.querySelectorAll('.unit'));
-  function select(unit) {
-    const number = unit.dataset.id;
-    units.forEach(item => {
-      item.setAttribute('aria-pressed', String(item === unit));
-      item.classList.toggle('selected', item === unit);
-    });
-    if (number === 'L1') detail.innerHTML = flagship;
-    else {
-      const title = document.createElement('h3');
-      title.textContent = 'Homesite inquiry · ' + number;
-      const copy = document.createElement('p');
-      copy.textContent = 'This location is shown on the concept plan. Ask the listing team about parcel dimensions, release timing and current availability.';
-      const link = document.createElement('a');
-      link.className = 'btn btn-solid';
-      link.href = 'contact.html?unit=' + encodeURIComponent('Proposed homesite ' + number) + '#contactForm';
-      link.textContent = 'Inquire about this homesite';
-      detail.replaceChildren(title, copy, link);
-    }
-  }
-  units.forEach(unit => {
-    unit.setAttribute('role','button');
-    unit.setAttribute('tabindex','0');
-    unit.setAttribute('aria-controls','suiteDetail');
-    unit.setAttribute('aria-label', unit.dataset.id === 'L1' ? 'Flagship residence' : 'Proposed location ' + unit.dataset.id);
-    unit.addEventListener('click', () => select(unit));
-    unit.addEventListener('keydown', event => {
-      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(unit); }
+/* The site plan keeps its links aligned with the artwork at either scale. */
+(function () {
+  const viewport = document.getElementById('plan-window');
+  const toggle = document.getElementById('plan-zoom');
+  if (!viewport || !toggle) return;
+
+  const image = viewport.querySelector('img');
+  const defaultSizes = image.sizes;
+  viewport.addEventListener('focusin', function (event) {
+    const lot = event.target.closest('svg a:focus-visible');
+    if (!lot || !viewport.classList.contains('is-enlarged')) return;
+    const box = lot.getBoundingClientRect();
+    const frame = viewport.getBoundingClientRect();
+    viewport.scrollBy({
+      left: box.left - frame.left + (box.width - viewport.clientWidth) / 2,
+      top: box.top - frame.top + (box.height - viewport.clientHeight) / 2,
+      behavior: 'instant'
     });
   });
-  select(units[0]);
-
+  toggle.hidden = false;
+  toggle.addEventListener('click', function () {
+    const enlarged = viewport.classList.toggle('is-enlarged');
+    toggle.textContent = enlarged ? 'Fit whole map' : 'Enlarge map';
+    image.sizes = enlarged ? image.clientWidth + 'px' : defaultSizes;
+    if (enlarged) {
+      viewport.tabIndex = 0;
+      viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+      viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2;
+    } else {
+      viewport.removeAttribute('tabindex');
+      viewport.scrollTo(0, 0);
+    }
+  });
 })();
+
 /* Lightbox — full-screen viewer with a public API (window.LB) */
 (function(){
   var lb=document.createElement('div'); lb.className='lightbox';

@@ -1,21 +1,57 @@
 #site-plan {
-  scroll-margin-top: 9rem;
-  padding-block: clamp(2.5rem, 6vw, 5rem);
+  scroll-margin-top: 4.5rem;
+  padding-block: clamp(1.5rem, 3vw, 2.75rem) clamp(2.5rem, 5vw, 4rem);
+  font-weight: 400;
 }
-.collection-plan > .wrap { max-width: 1232px; }
-.plan-heading { margin: 0 auto clamp(1.25rem, 3vw, 2rem); text-align: center; }
+.collection-plan > .wrap { max-width: 1280px; }
+.plan-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
 .plan-heading h2, .plat-choices h3 {
   font-family: var(--serif);
   font-weight: 500;
   color: #29241e;
 }
-.plan-heading h2 { font-size: clamp(1.75rem, 4vw, 3rem); }
+.plan-heading h2 { font-size: clamp(1.65rem, 3vw, 2.65rem); text-wrap: balance; }
 .plan-heading p, .plat-choices p {
   max-width: 64ch;
   color: #51483c;
   line-height: 1.55;
 }
-.plan-heading p { margin: .65rem auto 0; }
+.plan-heading p { margin: .45rem 0 0; }
+.plan-tools { display: flex; align-items: center; gap: 1rem; flex-shrink: 0; }
+.plan-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .4rem .9rem;
+  min-height: 44px;
+  border: 1px solid #9c8a6a;
+  background: #fffcf6;
+  color: #392c1a;
+  border-radius: 2px;
+  cursor: pointer;
+  font: 500 1rem/1.4 var(--sans);
+}
+.plan-tools button::before {
+  content: "";
+  width: .85em;
+  height: .85em;
+  background: linear-gradient(currentColor,currentColor) center / 100% 2px no-repeat,
+              linear-gradient(currentColor,currentColor) center / 2px 100% no-repeat;
+}
+.collection-plan:has(.is-enlarged) .plan-tools button::before { background-size: 100% 2px, 0 0; }
+.plan-tools button:hover { background-color: #f1e8d8; }
+.plan-tools button[hidden] { display: none; }
+.plan-tools a { display: inline-flex; align-items: center; min-height: 44px; }
+#plan-window { width: 100%; overflow: hidden; aspect-ratio: 3 / 2; background: #231f1b; }
+#plan-window.is-enlarged { overflow: auto; min-height: min(46svh, 330px); }
+.is-enlarged .plat-art { width: clamp(830px, 175%, 1536px); }
+.plat-layout > * { min-width: 0; }
 .plat-art { position: relative; background: #231f1b; }
 .plat-art img { width: 100%; height: auto; }
 .plat-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -43,7 +79,10 @@
   text-decoration: underline;
   text-underline-offset: .22em;
 }
-.collection-plan figcaption a, .plat-tour-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.plat-sold { color: #3c352b; font-weight: 500; }
+.plat-pan-hint, figure:has(.is-enlarged) .plat-caption { display: none; }
+figure:has(.is-enlarged) .plat-pan-hint { display: inline; }
+.plat-tour-links a { display: inline-flex; align-items: center; min-height: 44px; }
 .plat-choices {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -81,10 +120,25 @@
   background: #fff;
   border: 1px solid #cfc5b4;
 }
-.collection-plan :is(a, summary):focus-visible { outline: 3px solid #836020; outline-offset: 3px; }
+.collection-plan :is(a, button, summary, [tabindex]):focus-visible { outline: 3px solid #836020; outline-offset: 3px; }
+.collection-plan .plat-art a:focus-visible { outline: none; }
+@media (min-width: 1000px) {
+  .collection-plan > .wrap, .plat-layout { display: grid; grid-template-columns: minmax(0, 2.45fr) minmax(0, 1fr); column-gap: clamp(1rem, 2.5vw, 2rem); }
+  .plat-layout { grid-column: 1 / -1; align-items: start; }
+  .plat-choices { grid-template-columns: 1fr; margin-top: 0; }
+  .plat-choices > div { padding: clamp(1.25rem, 2.2vw, 2rem); }
+  .plat-choices > div + div { border-left: 0; border-top: 1px solid #d8d0c1; }
+  .plat-choices h3 { font-size: clamp(1.2rem, 1.7vw, 1.6rem); }
+}
+@media (max-width: 860px) {
+  #site-plan { scroll-margin-top: 5.8rem; }
+  header .wrap.navbar { padding-inline: clamp(16px, 3vw, 28px); }
+}
 @media (max-width: 680px) {
   .collection-plan > .wrap { padding-inline: 16px; }
+  .plan-heading { display: grid; justify-items: center; justify-content: center; gap: .6rem; text-align: center; margin-bottom: .85rem; }
+  .plan-heading p { max-width: 31ch; margin-inline: auto; }
   .plat-choices { grid-template-columns: 1fr; }
   .plat-choices > div + div { border-left: 0; border-top: 1px solid #d8d0c1; }
-  .collection-plan figcaption { justify-content: center; text-align: center; gap: 0 1rem; }
+  .collection-plan figcaption { column-gap: .5rem; font-size: .875rem; }
 }
