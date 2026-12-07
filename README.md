@@ -11,6 +11,7 @@ python3 -m http.server 8000
 Open http://localhost:8000 — `index.html` is the home page.
 
 ## Edit it
+- For the Suites site plan, edit `templates/availability-main.html` and run `python build.py --availability-only`. The clickable lots follow the listing team's plat rendering.
 - For the published Amenities page, edit `templates/amenities-main.html` and run `python build.py --amenities-only`. This updates its content inside the current website. See the December 2026 amenities guidance in `AGENTS.md` before adding property features to copy.
 - Shared header, footer, nav, and section templates live in `build.py`. Change them there, then run `python3 build.py` to regenerate all 20 pages.
 - Brand colors and all styling: `assets/css/style.css` (tokens in `:root`).

@@ -114,22 +114,41 @@ def write(name, *parts):
     with open(os.path.join(OUT,name),'w',encoding='utf-8') as f:
         f.write(''.join(parts))
 
-def write_amenities():
+def write_published_page(slug, title, description, active, stylesheet):
     root = Path(OUT)
-    main = (root / 'templates' / 'amenities-main.html').read_text(encoding='utf-8').strip()
-    page = root / 'amenities.html'
+    main = (root / 'templates' / f'{slug}-main.html').read_text(encoding='utf-8').strip()
+    page = root / f'{slug}.html'
     if page.exists():
-        # Preserve the production navigation, measurement tags, SEO metadata and footer.
-        before, rest = page.read_text(encoding='utf-8').split('</header>', 1)
+        # Keep the published navigation, measurement tags, metadata and footer.
+        opening, rest = page.read_text(encoding='utf-8').split('</header>', 1)
+        opening += '</header>'
         _, footer = rest.split('<footer>', 1)
-        write(page.name, before, '</header>\n', main, '\n<footer>', footer)
+        footer = '<footer>' + footer
     else:
-        opening = head('Flagship Amenities', 'Explore the completed flagship gallery, lounge, kitchen and living quarters.')
-        opening = opening.replace('</head>', '<link rel="stylesheet" href="assets/css/amenities.css?v=3"/></head>')
-        write(page.name, opening, header('ownership'), main, FOOTER)
+        opening = head(title, description) + header(active)
+        footer = FOOTER
+    if stylesheet not in opening:
+        opening = opening.replace('</head>', f'<link rel="stylesheet" href="{stylesheet}"/></head>')
+    write(page.name, opening, '\n', main, '\n', footer)
+
+
+def write_amenities():
+    write_published_page('amenities', 'Flagship Amenities',
+                         'Explore the completed flagship gallery, lounge, kitchen and living quarters.',
+                         'ownership', 'assets/css/amenities.css?v=3')
+
+
+def write_availability():
+    write_published_page('availability', 'Availability &amp; Site Plan',
+                         'Explore 13 lots in Lakeway and request a showing of the residence on Lot 12.',
+                         'residences', 'assets/css/availability.css?v=1')
+
 
 if sys.argv[1:] == ['--amenities-only']:
     write_amenities()
+    sys.exit(0)
+if sys.argv[1:] == ['--availability-only']:
+    write_availability()
     sys.exit(0)
 
 # ---------- model data ----------
@@ -244,44 +263,7 @@ for m in MODELS:
     write(f"{m['slug']}.html", model_page(m))
 
 # ---------- 8. AVAILABILITY ----------
-PLAN='''<svg class="plan-svg" id="plan" viewBox="0 0 640 522" role="group" aria-label="Interactive site plan">
-<rect x="0" y="0" width="640" height="522" fill="#0c0c0c"></rect>
-<text x="20" y="34" fill="#6a655c" font-size="12" letter-spacing="3" font-family="Montserrat">BUILDING A · THE SUMMIT</text>
-<g class="unit available" data-id="A1"><rect x="20" y="46" width="294" height="90" rx="3"></rect><text class="u-label" x="167" y="97" text-anchor="middle">A1</text></g>
-<g class="unit sold" data-id="A2"><rect x="326" y="46" width="294" height="90" rx="3"></rect><text class="u-label" x="473" y="97" text-anchor="middle">A2</text></g>
-<text x="20" y="176" fill="#6a655c" font-size="12" letter-spacing="3" font-family="Montserrat">BUILDING B · THE OVERLOOK</text>
-<g class="unit available" data-id="B1"><rect x="20" y="190" width="192" height="84" rx="3"></rect><text class="u-label" x="116" y="238" text-anchor="middle">B1</text></g>
-<g class="unit reserved" data-id="B2"><rect x="224" y="190" width="192" height="84" rx="3"></rect><text class="u-label" x="320" y="238" text-anchor="middle">B2</text></g>
-<g class="unit available" data-id="B3"><rect x="428" y="190" width="192" height="84" rx="3"></rect><text class="u-label" x="524" y="238" text-anchor="middle">B3</text></g>
-<text x="20" y="314" fill="#6a655c" font-size="12" letter-spacing="3" font-family="Montserrat">BUILDING C · THE RANCH</text>
-<g class="unit sold" data-id="C1"><rect x="20" y="328" width="142" height="80" rx="3"></rect><text class="u-label" x="91" y="373" text-anchor="middle">C1</text></g>
-<g class="unit available" data-id="C2"><rect x="172" y="328" width="142" height="80" rx="3"></rect><text class="u-label" x="243" y="373" text-anchor="middle">C2</text></g>
-<g class="unit reserved" data-id="C3"><rect x="324" y="328" width="142" height="80" rx="3"></rect><text class="u-label" x="395" y="373" text-anchor="middle">C3</text></g>
-<g class="unit available" data-id="C4"><rect x="476" y="328" width="142" height="80" rx="3"></rect><text class="u-label" x="547" y="373" text-anchor="middle">C4</text></g>
-<text x="20" y="426" fill="#6a655c" font-size="12" letter-spacing="3" font-family="Montserrat">BUILDING D · THE RETREAT</text>
-<g class="unit available" data-id="D1"><rect x="20" y="440" width="142" height="66" rx="3"></rect><text class="u-label" x="91" y="478" text-anchor="middle">D1</text></g>
-<g class="unit available" data-id="D2"><rect x="172" y="440" width="142" height="66" rx="3"></rect><text class="u-label" x="243" y="478" text-anchor="middle">D2</text></g>
-<g class="unit reserved" data-id="D3"><rect x="324" y="440" width="142" height="66" rx="3"></rect><text class="u-label" x="395" y="478" text-anchor="middle">D3</text></g>
-<g class="unit available" data-id="D4"><rect x="476" y="440" width="142" height="66" rx="3"></rect><text class="u-label" x="547" y="478" text-anchor="middle">D4</text></g>
-</svg>'''
-write('availability.html',
-  head('Availability & Site Plan','Live availability plan for Lakeway Luxury Car Suites — select any unit across Buildings A–D to see size, capacity, and price.'),
-  header('residences'),
-  crumb([('Home','index.html'),('Residences','residences.html'),('Availability',None)]),
-  hero('Availability &amp; Site Plan','Choose <em>your</em> address.','Tap any unit on the plan to see its residence, size, and price — then reserve it or book a private tour.','mclaren.jpg'),
-  f'''<section class="section"><div class="wrap"><div class="suites-layout">
-    <div class="siteplan reveal"><h3 class="serif">The Lakeway Collection — Buildings A–D</h3><div class="hint">Select a unit to view details</div>{PLAN}
-    <div class="legend"><span><i class="a"></i>Available</span><span><i class="r"></i>Reserved</span><span><i class="s"></i>Sold</span></div></div>
-    <aside class="suite-detail" id="suiteDetail" aria-live="polite"><div class="placeholder"><span class="big">Select a unit</span>Tap any unit on the plan to view details.</div></aside>
-  </div></div></section>''',
-  cards('Every Residence','Delivered ready. Owned outright.','',
-    [('✦','Deeded Ownership','Own your suite as real property — an appreciating Hill Country asset, financing available through Texas partners.'),
-     ('✦','Turn-Key Delivery','Climate HVAC, heavy-amp power, generator readiness, water, and finished shell — custom upgrades on request.'),
-     ('✦','Live–Work–Collect','Finished living space above the gallery: a business address and a private sanctuary in one.')], bg=True),
-  cta('How to Reserve','Secure your unit in the <span class="gold">Founders Phase.</span>',
-    'Schedule a site visit, review the reservation packet, and place your unit on hold. Reservations are prioritized in the order received.',
-    'Start Your Reservation','reservation.html','lineup.jpg'),
-  FOOTER)
+write_availability()
 
 # ---------- 9. FLOOR PLANS ----------
 fp_rows=''
